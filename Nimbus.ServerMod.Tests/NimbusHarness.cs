@@ -28,10 +28,12 @@ public sealed class NimbusHarness
         string transferMode = "redirect",
         bool allowPlayerServerCommand = true,
         int seamlessPrepareAckTimeoutSeconds = 1,
-        bool failClosedWhenRegistryUnreachable = false)
+        bool failClosedWhenRegistryUnreachable = false,
+        int registryHttpTimeoutSeconds = 5)
     {
         WriteConfig(registryUrl, sharedSecret, reservationRequired, transferMode,
-            allowPlayerServerCommand, seamlessPrepareAckTimeoutSeconds, failClosedWhenRegistryUnreachable);
+            allowPlayerServerCommand, seamlessPrepareAckTimeoutSeconds, failClosedWhenRegistryUnreachable,
+            registryHttpTimeoutSeconds);
 
         CommandResult reload = await world.ExecuteCommand("/nimbus reload");
         if (!reload.Ok)
@@ -52,7 +54,8 @@ public sealed class NimbusHarness
         string transferMode = "redirect",
         bool allowPlayerServerCommand = true,
         int seamlessPrepareAckTimeoutSeconds = 1,
-        bool failClosedWhenRegistryUnreachable = false)
+        bool failClosedWhenRegistryUnreachable = false,
+        int registryHttpTimeoutSeconds = 5)
     {
         string path = Path.Combine(GamePaths.DataPath, "ModConfig", "nimbus-server.json");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -69,6 +72,7 @@ public sealed class NimbusHarness
               "TransferMode": "{{transferMode}}",
               "AllowPlayerServerCommand": {{(allowPlayerServerCommand ? "true" : "false")}},
               "HeartbeatIntervalSeconds": 1,
+              "RegistryHttpTimeoutSeconds": {{registryHttpTimeoutSeconds}},
               "SeamlessPrepareAckTimeoutSeconds": {{seamlessPrepareAckTimeoutSeconds}}
             }
             """);

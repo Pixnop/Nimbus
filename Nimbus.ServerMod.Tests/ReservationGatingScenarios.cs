@@ -144,6 +144,39 @@ public class ReservationGatingScenarios : AtlasScenarioBase
     }
 
     [AtlasScenario]
+    public async Task Join_WhenRegistryHangs_AndFailClosed_IsKicked()
+    {
+        // Same guard, other path (#22 review note): a registry that ACCEPTS the TCP
+        // connection but never answers exercises the OperationCanceledException timeout
+        // branch, unlike the refused-port scenario above which exercises the generic
+        // error branch. 1s HTTP timeout keeps the scenario quick.
+        var blackHole = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        blackHole.Start();
+        try
+        {
+            int port = ((System.Net.IPEndPoint)blackHole.LocalEndpoint).Port;
+            await NimbusHarness.ConfigureAsync(
+                World, $"http://127.0.0.1:{port}/", Secret, reservationRequired: true,
+                failClosedWhenRegistryUnreachable: true, registryHttpTimeoutSeconds: 1);
+
+            bool kicked = false;
+            World.Api.Event.PlayerDisconnect += p => { if (p.PlayerName == "oscar") kicked = true; };
+
+            try
+            {
+                await World.JoinPlayer("oscar");
+            }
+            catch (AtlasSetupException)
+            {
+                return; // kick landed during the join handshake; expected outcome
+            }
+
+            await World.Until(() => kicked, timeoutTicks: 300);
+        }
+        finally { blackHole.Stop(); }
+    }
+
+    [AtlasScenario]
     public async Task Forwarding_IsCleared_WhenThePlayerDisconnects()
     {
         using var registry = new FakeRegistry(Secret);
